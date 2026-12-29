@@ -16,6 +16,13 @@ dependencies = [
     "torchcodec>=1.0",
 ]
 
+[project.optional-dependencies]
+webui = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "python-multipart>=0.0.9",
+]
+
 [project.scripts]
 stem-fission = "stem_fission.cli:main"
 
