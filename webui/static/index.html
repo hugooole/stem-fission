@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stem Fission Studio — AI Stem Splitter & Mixer</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none">
+            <rect x="2" y="10" width="3.5" height="8" rx="1.75" fill="#a855f7"/>
+            <rect x="8.5" y="5" width="3.5" height="18" rx="1.75" fill="#06b6d4"/>
+            <rect x="15" y="2" width="3.5" height="24" rx="1.75" fill="#f97316"/>
+            <rect x="21.5" y="7" width="3.5" height="14" rx="1.75" fill="#10b981"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">Stem Fission <span class="brand-accent">Studio</span></span>
+          <span class="brand-sub">Meta AI Source Separation</span>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <div class="track-picker">
+          <label for="trackSelect" class="sr-only">Select Track</label>
+          <select id="trackSelect" class="track-select" title="Switch separated track"></select>
+          <button id="btnDeleteTrack" class="icon-btn danger" title="Delete current track">
+            <svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16">
+              <path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 006 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 10.23 1.482l.149-.022.841 10.518A2.75 2.75 0 007.596 19h4.807a2.75 2.75 0 002.742-2.53l.841-10.52.149.023a.75.75 0 00.23-1.482A41.03 41.03 0 0014 4.193V3.75A2.75 2.75 0 0011.25 1h-2.5zM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4zM8.58 7.72a.75.75 0 00-1.5.06l.3 7.5a.75.75 0 101.5-.06l-.3-7.5zm4.34.06a.75.75 0 10-1.5-.06l-.3 7.5a.75.75 0 101.5.06l.3-7.5z" clip-rule="evenodd"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div id="gpuBadge" class="hw-badge" title="Compute device">
+          <span class="hw-dot"></span>
+          <span id="gpuBadgeText">Detecting GPU...</span>
+        </div>
+        <button id="btnOpenUpload" class="btn btn-primary">
+          <svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16">
+            <path d="M10.75 4.75a.75.75 0 00-1.5 0v4.5h-4.5a.75.75 0 000 1.5h4.5v4.5a.75.75 0 001.5 0v-4.5h4.5a.75.75 0 000-1.5h-4.5v-4.5z"/>
+          </svg>
+          New Split
+        </button>
+        <div class="dropdown" id="exportDropdown">
+          <button id="btnExportMenu" class="btn btn-secondary">
+            <svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16">
+              <path d="M10.75 2.75a.75.75 0 00-1.5 0v8.614L6.295 8.235a.75.75 0 10-1.09 1.03l4.25 4.5a.75.75 0 001.09 0l4.25-4.5a.75.75 0 00-1.09-1.03l-2.955 3.129V2.75z"/>
+              <path d="M3.5 12.75a.75.75 0 00-1.5 0v2.5A2.75 2.75 0 004.75 18h10.5A2.75 2.75 0 0018 15.25v-2.5a.75.75 0 00-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5z"/>
+            </svg>
+            Export
+          </button>
+          <div class="dropdown-menu" id="exportMenu">
+            <button class="dropdown-item" data-export="wav">
+              <span class="item-title">Export Custom Mix (WAV)</span>
+              <span class="item-desc">Lossless 32-bit float with current faders &amp; pan</span>
+            </button>
+            <button class="dropdown-item" data-export="mp3">
+              <span class="item-title">Export Custom Mix (MP3 320k)</span>
+              <span class="item-desc">High-bitrate MP3 with current mix</span>
+            </button>
+            <div class="dropdown-sep"></div>
+            <button class="dropdown-item" data-export="zip">
+              <span class="item-title">Download All Stems (ZIP)</span>
+              <span class="item-desc">All individual lossless WAV stems</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Empty / Welcome State (shown when no tracks exist) -->
+      <section id="emptyState" class="empty-state hidden">
+        <div class="empty-card">
+          <div class="empty-glow"></div>
+          <h1>AI Vocal Remover &amp; Stem Splitter</h1>
+          <p>Split any song into studio-quality <strong>Vocals</strong>, <strong>Drums</strong>, <strong>Bass</strong>, and <strong>Other</strong> stems locally on your GPU with Meta's Stem Fission.</p>
+          <button id="btnEmptyUpload" class="btn btn-primary btn-lg">Upload Audio to Split</button>
+        </div>
+      </section>
+
+      <!-- Studio Mixer View -->
+      <section id="studioView" class="studio-view hidden">
+        <!-- Track Info & Quick Mix Presets -->
+        <div class="studio-toolbar">
+          <div class="track-meta">
+            <h2 id="trackTitle" class="track-title">Loading...</h2>
+            <div class="track-badges">
+              <span id="badgeModel" class="pill">v1-Large</span>
+              <span id="badgeQuality" class="pill">highest</span>
+              <span id="badgeFormat" class="pill">44.1 kHz · Stereo</span>
+              <span id="audioLoadStatus" class="pill status-pill hidden">Loading audio...</span>
+            </div>
+          </div>
+
+          <div class="preset-bar" role="group" aria-label="Quick Mix Presets">
+            <span class="preset-label">Presets:</span>
+            <button class="preset-btn active" data-preset="full">Full Mix</button>
+            <button class="preset-btn" data-preset="vocals">Vocals Only</button>
+            <button class="preset-btn" data-preset="instrumental">Instrumental</button>
+            <button class="preset-btn" data-preset="drums">Drums Only</button>
+            <button class="preset-btn" data-preset="drumless">Drumless</button>
+            <button class="preset-btn" data-preset="bass">Bass Only</button>
+            <button class="preset-btn" data-preset="reset" title="Reset volume, pan, mute, solo">Reset</button>
+          </div>
+        </div>
+
+        <!-- Timeline Ruler Row -->
+        <div class="timeline-row">
+          <div class="timeline-corner">
+            <span class="corner-hint">STEM MIXER</span>
+            <span class="corner-sub">Drag ruler to loop</span>
+          </div>
+          <div class="timeline-ruler-wrap" id="timelineRulerWrap">
+            <canvas id="timelineRuler"></canvas>
+            <div id="loopOverlayRuler" class="loop-overlay hidden"></div>
+            <div id="playheadRuler" class="playhead-line"></div>
+          </div>
+        </div>
+
+        <!-- Multi-Track Stem Lanes -->
+        <div id="stemsContainer" class="stems-container"></div>
+      </section>
+    </main>
+
+    <!-- Bottom DAW Transport Bar -->
+    <footer class="transport-bar">
+      <div class="transport-left">
+        <button id="btnRestart" class="transport-btn" title="Rewind to start (0)">
+          <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18">
+            <path d="M4.25 4a.75.75 0 01.75.75v10.5a.75.75 0 01-1.5 0V4.75A.75.75 0 014.25 4zm11.27 1.38a.75.75 0 01.48.7v7.84a.75.75 0 01-1.18.61l-5.6-3.92a.75.75 0 010-1.22l5.6-3.92a.75.75 0 01.7-.09z"/>
+          </svg>
+        </button>
+        <button id="btnSkipBack" class="transport-btn" title="Back 5s (Left Arrow)">
+          <span class="skip-lbl">-5s</span>
+        </button>
+        <button id="btnPlayPause" class="play-btn" title="Play / Pause (Space)">
+          <svg id="iconPlay" viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
+            <path d="M8 5.14v14l11-7-11-7z"/>
+          </svg>
+          <svg id="iconPause" class="hidden" viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
+            <path d="M6 5h4v14H6zm8 0h4v14h-4z"/>
+          </svg>
+        </button>
+        <button id="btnSkipFwd" class="transport-btn" title="Forward 5s (Right Arrow)">
+          <span class="skip-lbl">+5s</span>
+        </button>
+        <button id="btnLoopToggle" class="transport-btn" title="Toggle A-B Loop (L)">
+          <svg viewBox="0 0 20 20" fill="currentColor" width="17" height="17">
+            <path fill-rule="evenodd" d="M15.312 11.424a5.5 5.5 0 01-9.201 2.466l-.312-.311h2.433a.75.75 0 000-1.5H3.989a.75.75 0 00-.75.75v4.242a.75.75 0 001.5 0v-2.43l.31.31a7 7 0 0011.712-3.138.75.75 0 00-1.449-.39zm1.23-3.723a.75.75 0 00.219-.53V2.929a.75.75 0 00-1.5 0V5.36l-.31-.31A7 7 0 003.239 8.188a.75.75 0 101.448.389A5.5 5.5 0 0113.89 6.11l.311.31h-2.432a.75.75 0 000 1.5h4.243a.75.75 0 00.53-.219z" clip-rule="evenodd"/>
+          </svg>
+        </button>
+        <button id="btnClearLoop" class="transport-btn hidden" title="Clear A-B Loop">
+          <span class="skip-lbl">✕ Loop</span>
+        </button>
+      </div>
+
+      <div class="transport-center">
+        <div class="timecode">
+          <span id="timeCurrent">00:00.0</span>
+          <span class="time-sep">/</span>
+          <span id="timeTotal">00:00.0</span>
+        </div>
+        <div id="loopBadge" class="loop-badge hidden"></div>
+      </div>
+
+      <div class="transport-right">
+        <div class="speed-control" title="Playback speed / tempo">
+          <span class="ctrl-label">Speed</span>
+          <select id="speedSelect" class="mini-select">
+            <option value="0.5">0.50×</option>
+            <option value="0.75">0.75×</option>
+            <option value="0.85">0.85×</option>
+            <option value="1" selected>1.00×</option>
+            <option value="1.15">1.15×</option>
+            <option value="1.25">1.25×</option>
+            <option value="1.5">1.50×</option>
+          </select>
+        </div>
+
+        <div class="master-control">
+          <span class="ctrl-label">Master</span>
+          <input id="masterVolume" type="range" min="0" max="1.5" step="0.01" value="1" class="fader master-fader" />
+          <span id="masterVal" class="fader-val">100%</span>
+        </div>
+
+        <div class="vu-wrap" title="Master stereo level meter">
+          <canvas id="vuMeter" width="76" height="22"></canvas>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Upload & Split Modal -->
+  <div id="uploadModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="uploadModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="uploadModalTitle">Split New Audio Track</h3>
+          <p class="modal-sub">Upload MP3, WAV, FLAC, M4A, or OGG — separated locally on your GPU</p>
+        </div>
+        <button id="btnCloseUpload" class="icon-btn" title="Close">&times;</button>
+      </div>
+
+      <div id="dropZone" class="drop-zone">
+        <input type="file" id="fileInput" accept="audio/*,.mp3,.wav,.flac,.m4a,.ogg,.aac,.opus" hidden />
+        <div class="drop-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="38" height="38">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/>
+          </svg>
+        </div>
+        <div id="dropLabel" class="drop-label">Drag &amp; drop an audio file here, or <span class="link">browse</span></div>
+        <div id="dropFileMeta" class="drop-meta hidden"></div>
+      </div>
+
+      <div class="config-grid">
+        <div class="config-section">
+          <label class="config-label">AI Model</label>
+          <div class="model-cards" id="modelCards">
+            <label class="model-card selected">
+              <input type="radio" name="model" value="v1-Large" checked />
+              <div class="model-card-head">
+                <span class="model-name">v1-Large</span>
+                <span class="model-tag" data-model-tag="v1-Large">SOTA</span>
+              </div>
+              <div class="model-desc">4 stems (Vocals, Drums, Bass, Other) · Best quality</div>
+            </label>
+            <label class="model-card">
+              <input type="radio" name="model" value="v1-Small" />
+              <div class="model-card-head">
+                <span class="model-name">v1-Small</span>
+                <span class="model-tag" data-model-tag="v1-Small">40× Fast</span>
+              </div>
+              <div class="model-desc">4 stems · Ultra-fast lightweight model</div>
+            </label>
+            <label class="model-card">
+              <input type="radio" name="model" value="dereverb-v1-Large" />
+              <div class="model-card-head">
+                <span class="model-name">dereverb-v1-Large</span>
+                <span class="model-tag" data-model-tag="dereverb-v1-Large">Dereverb</span>
+              </div>
+              <div class="model-desc">2 stems (Vocals, Reverb) · Dry isolated vocals</div>
+            </label>
+          </div>
+        </div>
+
+        <div class="config-section">
+          <label class="config-label">Quality / Passes</label>
+          <div class="quality-pills" id="qualityPills">
+            <label class="q-pill">
+              <input type="radio" name="quality" value="medium" />
+              <span>Medium</span>
+              <small>Fastest (1×)</small>
+            </label>
+            <label class="q-pill">
+              <input type="radio" name="quality" value="high" />
+              <span>High</span>
+              <small>Balanced (3×)</small>
+            </label>
+            <label class="q-pill selected">
+              <input type="radio" name="quality" value="highest" checked />
+              <span>Highest</span>
+              <small>Studio (6×)</small>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Job Progress Panel -->
+      <div id="jobProgressPanel" class="job-progress hidden">
+        <div class="job-progress-head">
+          <span id="jobStageText">Starting...</span>
+          <span id="jobPercentText">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="jobProgressBar" class="progress-fill" style="width: 0%"></div>
+        </div>
+        <div class="job-progress-sub">
+          <span id="jobElapsedText">Elapsed: 0.0s</span>
+          <span id="jobHintText">Running on GPU</span>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btnCancelUpload" class="btn btn-ghost">Cancel</button>
+        <button id="btnStartSplit" class="btn btn-primary" disabled>Start Stem Separation</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
